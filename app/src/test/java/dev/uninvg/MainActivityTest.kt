@@ -85,8 +85,8 @@ class MainActivityTest {
 
     @Test fun everyRequestedFrameRatePersistsIncludingFractionalCadence() {
         gear().performClick(); button("Capture").performClick()
-        val labels = listOf("120", "90", "60", "50", "40", "30", "25", "24", "15", "10", "5", "1", "1/2", "1/4")
-        val values = listOf(120f, 90f, 60f, 50f, 40f, 30f, 25f, 24f, 15f, 10f, 5f, 1f, 0.5f, 0.25f)
+        val labels = listOf("120", "90", "85", "75", "60", "50", "40", "30", "25", "24", "15", "10", "5", "1", "1/2", "1/4")
+        val values = listOf(120f, 90f, 85f, 75f, 60f, 50f, 40f, 30f, 25f, 24f, 15f, 10f, 5f, 1f, 0.5f, 0.25f)
         labels.forEachIndexed { index, label ->
             button(label).performClick()
             assertEquals(values[index], preferences().getFloat("fps", 0f), 0f)
@@ -248,13 +248,13 @@ class MainActivityTest {
 
     @Test fun versionPickerLetsTheUserBrowseAndPickEarlierReleases() {
         activity.updateCatalogFetcher = { listOf(
-            AppUpdate.ReleaseInfo("0.7.0.5", "https://example.com/UniNVG-0.7.0.5.apk"),
+            AppUpdate.ReleaseInfo("0.7.1.0", "https://example.com/UniNVG-0.7.1.0.apk"),
             AppUpdate.ReleaseInfo("0.3.0", "https://example.com/UniNVG-0.3.0.apk", "• Memory fix from the 0.3 era")) }
         gear().performClick()
         button("Update").performClick()
         button("Browse versions").performClick()
         eventually { views().filterIsInstance<TextView>().map { it.text.toString() }
-            .let { items -> items.any { it.startsWith("v0.7.0.5") && it.contains("installed") } &&
+            .let { items -> items.any { it.startsWith("v0.7.1.0") && it.contains("installed") } &&
                 items.any { it.startsWith("v0.3.0") && it.contains("older") && it.contains("Memory fix") } } }
     }
 
