@@ -16,8 +16,8 @@ android {
         applicationId = "dev.uninvg"
         minSdk = 24
         targetSdk = 35
-        versionCode = (project.findProperty("appVersionCode") as String?)?.toInt() ?: 70005
-        versionName = (project.findProperty("appVersionName") as String?) ?: "0.7.0.5"
+        versionCode = (project.findProperty("appVersionCode") as String?)?.toInt() ?: 71000
+        versionName = (project.findProperty("appVersionName") as String?) ?: "0.7.1.0"
         testInstrumentationRunner = "android.test.InstrumentationTestRunner"
     }
 
