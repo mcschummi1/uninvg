@@ -403,9 +403,11 @@ class MainActivity : Activity(), CameraEngine.Listener, NightRenderer.Listener {
             3 -> {
                 toggle("Cardboard split view", settings.vr) { changeSettings(settings.copy(vr = it)) }
                 section("RESOLUTION")
-                chips(SUPPORTED_RESOLUTIONS.map { if (it == 2160) "4K" else "${it}p" }, SUPPORTED_RESOLUTIONS.indexOf(settings.resolution)) { position ->
-                    changeSettings(settings.copy(resolution = SUPPORTED_RESOLUTIONS[position]))
+                val offered = offeredResolutions()
+                chips(offered.map { if (it == 2160) "4K" else "${it}p" }, offered.indexOf(settings.resolution)) { position ->
+                    changeSettings(settings.copy(resolution = offered[position]))
                 }
+                panelContent.addView(text("Capped to what this screen can show", 11f, secondary).apply { setPadding(dp(4), dp(10), 0, 0) })
             }
             4 -> panelContent.addView(memory.panel())
             5 -> {
@@ -566,6 +568,27 @@ class MainActivity : Activity(), CameraEngine.Listener, NightRenderer.Listener {
     }
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    /** Resolutions the Display tab offers: dedicated devices stop at their panel's short edge, universal keeps the basic list. */
+    @androidx.annotation.VisibleForTesting(otherwise = androidx.annotation.VisibleForTesting.PRIVATE)
+    internal fun offeredResolutions(): List<Int> {
+        val metrics = resources.displayMetrics
+        val shortEdge = min(metrics.widthPixels, metrics.heightPixels)
+        val dedicated = cameraInfo?.profile?.id != null && cameraInfo?.profile?.id != ProfileId.UNIVERSAL
+        return cappedResolutions(shortEdge, dedicated)
+    }
+
+    /** A resolution saved on another phone gets pulled down to the best this panel can show. */
+    private fun clampResolutionToPanel() {
+        val metrics = resources.displayMetrics
+        val shortEdge = min(metrics.widthPixels, metrics.heightPixels)
+        if (shortEdge <= 0 || cameraInfo?.profile?.id == null || cameraInfo?.profile?.id == ProfileId.UNIVERSAL) return
+        val best = SUPPORTED_RESOLUTIONS.lastOrNull { it <= shortEdge } ?: return
+        if (settings.resolution > best) {
+            settings = settings.copy(resolution = best)
+            preferences.edit().putInt("resolution", best).apply()
+        }
+    }
 
     /** Cardboard split view assumes the goggles hold the phone sideways, so request landscape even when the system rotation lock would stay portrait. */
     internal fun applyVrOrientation() {
@@ -767,6 +790,7 @@ class MainActivity : Activity(), CameraEngine.Listener, NightRenderer.Listener {
         renderer.setProfile(info.profile.maxStackDepth, info.profile.motionThreshold)
         renderer.setDenoiseBias(info.profile.denoiseBias)
         renderer.setDetailBias(info.profile.sharpenBias)
+        clampResolutionToPanel()
         if (settings.stackDepth > info.profile.maxStackDepth) settings = settings.copy(stackDepth = info.profile.maxStackDepth)
         exposureProduct = 10_000_000L.coerceIn(info.caps.exposureMinNs, info.caps.exposureMaxNs).toDouble() * info.caps.isoMin
         camera.update(settings, if (settings.automatic) exposureProduct else manualExposure())

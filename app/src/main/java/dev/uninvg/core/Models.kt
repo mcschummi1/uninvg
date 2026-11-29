@@ -5,6 +5,15 @@ import kotlin.math.max
 val SUPPORTED_FPS = listOf(120f, 90f, 85f, 75f, 60f, 50f, 40f, 30f, 25f, 24f, 15f, 10f, 5f, 1f, 0.5f, 0.25f)
 val SUPPORTED_RESOLUTIONS = listOf(360, 480, 720, 1080, 1440, 2160)
 
+/**
+ * Resolution options for the Display tab. Dedicated devices only stream what their panel can
+ * show (values are short-edge targets, so the panel's short edge is the cap); universal keeps
+ * the basic full list. Degenerate panels fall back to the basic list too.
+ */
+fun cappedResolutions(panelShortEdge: Int, dedicated: Boolean): List<Int> =
+    if (!dedicated || panelShortEdge <= 0) SUPPORTED_RESOLUTIONS
+    else SUPPORTED_RESOLUTIONS.filter { it <= panelShortEdge }.ifEmpty { SUPPORTED_RESOLUTIONS }
+
 fun fpsLabel(fps: Float): String = if (fps < 1f) "1/${(1f / fps).toInt()}" else fps.toInt().toString()
 
 enum class Palette(val label: String) {

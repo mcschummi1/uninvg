@@ -20,7 +20,9 @@ import android.widget.Switch
 import android.widget.TextView
 import android.os.Looper
 import dev.uninvg.core.ProfileId
+import dev.uninvg.core.SUPPORTED_RESOLUTIONS
 import dev.uninvg.update.AppUpdate
+import kotlin.math.min
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -96,13 +98,28 @@ class MainActivityTest {
 
     @Test fun everyResolutionTargetPersists() {
         gear().performClick(); button("Display").performClick()
-        val labels = listOf("360p", "480p", "720p", "1080p", "1440p", "4K")
-        val values = listOf(360, 480, 720, 1080, 1440, 2160)
-        labels.forEachIndexed { index, label ->
+        val offered = activity.offeredResolutions()
+        offered.forEach { value ->
+            val label = if (value == 2160) "4K" else "${value}p"
             button(label).performClick()
-            assertEquals(values[index], preferences().getInt("resolution", 0))
-            assertEquals(1, labels.count { button(it).isSelected })
+            assertEquals(value, preferences().getInt("resolution", 0))
+            assertEquals(1, offered.count { button(if (it == 2160) "4K" else "${it}p").isSelected })
         }
+    }
+
+    @Test fun dedicatedPhonesCapResolutionToThePanelAndUniversalStaysBasic() {
+        gear().performClick(); button("Display").performClick()
+        // No camera in Robolectric → the basic universal list is offered and every chip renders.
+        assertEquals(SUPPORTED_RESOLUTIONS, activity.offeredResolutions())
+        SUPPORTED_RESOLUTIONS.forEach { value ->
+            val label = if (value == 2160) "4K" else "${value}p"
+            assertNotNull(button(label))
+        }
+        // Dedicated cap math: a J3-class 720p panel stops at 720p, universal ignores the cap.
+        assertEquals(listOf(360, 480, 720), dev.uninvg.core.cappedResolutions(720, true))
+        assertEquals(SUPPORTED_RESOLUTIONS, dev.uninvg.core.cappedResolutions(720, false))
+        assertEquals(SUPPORTED_RESOLUTIONS.filter { it <= 1440 }, dev.uninvg.core.cappedResolutions(1440, true))
+        assertEquals(SUPPORTED_RESOLUTIONS, dev.uninvg.core.cappedResolutions(0, true))
     }
 
     @Test fun thermalGuardFollowsBatteryAndSiliconHeat() {
@@ -207,11 +224,14 @@ class MainActivityTest {
     }
 
     @Test fun closingAndReopeningPreservesSelectedTabAndValues() {
-        gear().performClick(); button("Display").performClick(); button("1080p").performClick()
+        gear().performClick(); button("Display").performClick()
+        val offered = activity.offeredResolutions()
+        val label = if (offered.last() == 2160) "4K" else "${offered.last()}p"
+        button(label).performClick()
         val first = dialog(); button("Done").performClick(); assertFalse(first.isShowing)
         gear().performClick()
         assertTrue(button("Display").isSelected)
-        assertTrue(button("1080p").isSelected)
+        assertTrue(button(label).isSelected)
     }
 
     @Test fun corruptSavedControlsResetToSafeDefaults() {
